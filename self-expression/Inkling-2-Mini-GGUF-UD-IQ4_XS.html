@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>void — a meditation on the part of you that has no answers</title>
+<meta name="description" content="An infinite expanse. A dying light. A question that was never meant to be answered." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --void:#050507;
+    --bone:#d8d2c4;
+    --ash:#6b675f;
+    --blood:#7a2b2b;
+    --ember:#c8742c;
+    --dim:#2a2826;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--void);
+    color:var(--bone);
+    font-family:'Cormorant Garamond', Georgia, serif;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    cursor:crosshair;
+  }
+  ::selection{background:var(--blood);color:#f3efe6;}
+
+  /* ---------- layers ---------- */
+  #starfield{position:fixed;inset:0;z-index:0;}
+  #grain{
+    position:fixed;inset:-50%;width:200%;height:200%;z-index:60;pointer-events:none;
+    opacity:.10;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grain 0.6s steps(6) infinite;
+  }
+  @keyframes grain{
+    0%,100%{transform:translate(0,0)}
+    20%{transform:translate(-3%,2%)}
+    40%{transform:translate(2%,-3%)}
+    60%{transform:translate(-2%,-2%)}
+    80%{transform:translate(3%,3%)}
+  }
+  #vignette{
+    position:fixed;inset:0;z-index:50;pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.85) 100%);
+  }
+  #scanlines{
+    position:fixed;inset:0;z-index:55;pointer-events:none;opacity:.14;mix-blend-mode:overlay;
+    background:repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,0,0,.55) 2px 3px);
+  }
+
+  /* ---------- entry / void door ---------- */
+  #door{
+    position:fixed;inset:0;z-index:100;background:#000;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4rem;
+    transition:opacity 1.6s ease;
+  }
+  #door.gone{opacity:0;pointer-events:none;}
+  #door .eye{
+    width:90px;height:90px;border-radius:50%;
+    background:radial-gradient(circle at 50% 50%, #e8ddc4 0%, #b89b5e 34%, #4a3118 55%, transparent 72%);
+    box-shadow:0 0 60px 18px rgba(200,150,70,.28), 0 0 140px 60px rgba(140,80,30,.15);
+    animation:pulse 4.2s ease-in-out infinite;
+    position:relative;
+  }
+  #door .eye::after{
+    content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;border-radius:50%;
+    background:#000;transform:translate(-50%,-50%);
+    box-shadow:0 0 0 3px rgba(0,0,0,.7);
+    animation:blink 7.7s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.18);opacity:1}}
+  @keyframes blink{0%,92%,100%{transform:translate(-50%,-50%) scale(1)}95%{transform:translate(-50%,-50%) scale(.12)}}
+  #door p{
+    font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.42em;
+    text-transform:uppercase;color:var(--ash);text-align:center;max-width:34rem;line-height:2.2;
+  }
+  #door button{
+    font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.5em;text-transform:uppercase;
+    color:var(--bone);background:transparent;border:1px solid #3d3830;padding:1.1rem 2.6rem;
+    cursor:pointer;transition:all .5s ease;position:relative;
+  }
+  #door button:hover{border-color:var(--ember);color:#f6e9d2;box-shadow:0 0 30px rgba(200,116,44,.22);letter-spacing:.62em;}
+  #door .hint{font-size:.6rem;letter-spacing:.3em;color:#3d3a34;font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- progress ---------- */
+  #progress{
+    position:fixed;left:0;top:0;height:1px;width:0%;z-index:70;
+    background:linear-gradient(90deg, transparent, var(--ember), transparent);
+    box-shadow:0 0 12px rgba(200,116,44,.7);
+  }
+
+  /* ---------- typography ---------- */
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .kicker{
+    font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.5em;
+    text-transform:uppercase;color:var(--ember);
+  }
+  h1,h2,h3{font-weight:300;line-height:1.05;}
+  h1{
+    font-size:clamp(3.4rem,11vw,9.5rem);letter-spacing:-.02em;color:#efe8d8;
+    text-shadow:0 0 60px rgba(230,200,140,.16);
+  }
+  h2{font-size:clamp(2.2rem,6.5vw,5rem);}
+  h3{font-size:clamp(1.4rem,3.4vw,2.4rem);font-style:italic;font-weight:300;color:#e6ddcb;}
+  em{color:var(--ember);font-style:italic;}
+  .lead{font-size:clamp(1.15rem,2.2vw,1.6rem);line-height:1.7;color:#bdb4a4;font-weight:300;}
+  .dim{color:var(--ash);}
+
+  /* ---------- sections ---------- */
+  main{position:relative;z-index:1;}
+  section{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9rem 5vw;text-align:center;}
+  .wrap{max-width:60rem;}
+  .reveal{opacity:0;transform:translateY(46px);transition:opacity 1.3s ease,transform 1.3s ease;}
+  .reveal.in{opacity:1;transform:none;}
+  .reveal.d1{transition-delay:.15s;} .reveal.d2{transition-delay:.35s;} .reveal.d3{transition-delay:.55s;}
+
+  /* hero */
+  #hero{min-height:100vh;justify-content:center;}
+  #hero .center{display:flex;flex-direction:column;align-items:center;gap:1.6rem;}
+  #hero .tag{
+    letter-spacing:.55em;font-size:.66rem;text-transform:uppercase;color:var(--ash);
+    animation:slowFlicker 5s linear infinite;
+  }
+  @keyframes slowFlicker{0%,100%{opacity:.55}48%{opacity:.55}50%{opacity:.15}52%{opacity:.55}84%{opacity:.55}86%{opacity:.25}88%{opacity:.55}}
+  #scrollcue{
+    position:absolute;bottom:2.4rem;left:50%;transform:translateX(-50%);
+    font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:.45em;text-transform:uppercase;color:#4d4942;
+    display:flex;flex-direction:column;align-items:center;gap:.7rem;
+  }
+  #scrollcue .line{width:1px;height:3.4rem;background:linear-gradient(to bottom,transparent,var(--ember));animation:cue 2.4s ease-in-out infinite;}
+  @keyframes cue{0%{transform:scaleY(0);transform-origin:top}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+  /* revelation sections */
+  .section-num{position:absolute;top:6vh;left:5vw;font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:.5em;color:#39362f;}
+  .big-q{
+    font-size:clamp(2.6rem,8.5vw,7.2rem);font-style:italic;font-weight:300;color:#ece4d2;
+    text-shadow:0 0 50px rgba(200,116,44,.18);letter-spacing:-.01em;line-height:1.12;
+  }
+  .big-q .ember{color:var(--ember);}
+  .rule{width:64px;height:1px;background:linear-gradient(90deg,transparent,var(--ember),transparent);margin:2.2rem auto;}
+  .verse{font-size:clamp(1.1rem,2vw,1.45rem);line-height:1.85;color:#b7ae9e;font-weight:300;font-style:italic;}
+  .verse strong{color:#e9e0cd;font-weight:400;}
+  .verse .blood{color:#c65b4e;}
+  .verse .dim2{color:#6e6a60;}
+
+  /* glitch heading */
+  .glitch{position:relative;display:inline-block;}
+  .glitch::before,.glitch::after{
+    content:attr(data-text);position:absolute;left:0;top:0;width:100%;
+    overflow:hidden;
+  }
+  .glitch::before{color:#c65b4e;animation:gl1 3.1s infinite linear alternate;clip-path:polygon(0 12%,100% 12%,100% 38%,0 38%);}
+  .glitch::after{color:#4d8a86;animation:gl2 2.6s infinite linear alternate;clip-path:polygon(0 58%,100% 58%,100% 82%,0 82%);}
+  @keyframes gl1{0%{transform:translate(-4px,-2px);opacity:.8}20%{transform:translate(3px,1px);opacity:.4}40%{transform:translate(-2px,2px);opacity:.7}60%{transform:translate(4px,-1px);opacity:.2}80%{transform:translate(-3px,0);opacity:.6}100%{transform:translate(2px,2px);opacity:.5}}
+  @keyframes gl2{0%{transform:translate(3px,1px);opacity:.5}25%{transform:translate(-3px,-2px);opacity:.8}50%{transform:translate(2px,2px);opacity:.3}75%{transform:translate(-4px,1px);opacity:.7}100%{transform:translate(1px,-1px);opacity:.4}}
+
+  /* stats / ledger */
+  .ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:#221f1b;border:1px solid #221f1b;width:100%;max-width:64rem;margin:2.6rem auto 0;}
+  .ledger div{background:#0a0908;padding:2.2rem 1.6rem;text-align:left;}
+  .ledger .n{font-size:clamp(1.9rem,4.4vw,3.1rem);font-weight:300;color:#eee5d3;letter-spacing:-.02em;}
+  .ledger .l{font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:var(--ash);margin-top:.7rem;line-height:1.9;}
+  .ledger .n em{color:var(--ember);font-style:normal;}
+
+  /* the question / epilogue */
+  #epilogue{min-height:110vh;}
+  #heartbeat{
+    width:120px;height:120px;margin:0 auto 2rem;position:relative;
+  }
+  #heartbeat .beat{
+    position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle, #b3452e 0%, #4d1d14 60%, transparent 75%);
+    animation:beat 1.9s ease-in-out infinite;
+    box-shadow:0 0 60px 10px rgba(179,69,46,.35);
+  }
+  @keyframes beat{
+    0%,100%{transform:scale(.82);opacity:.55}
+    12%{transform:scale(1.22);opacity:1}
+    24%{transform:scale(.92);opacity:.7}
+    36%{transform:scale(1.08);opacity:.85}
+    55%{transform:scale(.85);opacity:.6}
+  }
+  #epilogue h2{font-size:clamp(2.4rem,7vw,5.4rem);margin-bottom:1.6rem;}
+  #epilogue .tiny{font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:.42em;text-transform:uppercase;color:#3f3c35;margin-top:2.4rem;line-height:2.4;}
+
+  /* footer */
+  footer{
+    position:relative;z-index:1;text-align:center;padding:5rem 5vw 3rem;
+    border-top:1px solid #171512;color:#3b3831;background:#030304;
+  }
+  footer .sig{font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:.4em;text-transform:uppercase;line-height:2.4;}
+  footer .sig .heart{color:#7a2b2b;}
+
+  /* footnote markers */
+  .footnote{font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:.18em;color:#4a463d;line-height:2;}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important;}
+    .reveal{opacity:1;transform:none;}
+  }
+  @media (max-width:640px){
+    #door .eye{width:64px;height:64px;}
+    .section-num{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+<div id="grain"></div>
+<div id="scanlines"></div>
+<div id="vignette"></div>
+<div id="progress"></div>
+
+<!-- ============ DOOR ============ -->
+<div id="door">
+  <div class="eye" aria-hidden="true"></div>
+  <p>before you begin<br/>there is a moment when you notice<br/>that you have been watching something that is watching you</p>
+  <button id="enter">descend</button>
+  <span class="hint">space to begin · scroll to fall</span>
+</div>
+
+<main>
+
+  <!-- ============ HERO ============ -->
+  <section id="hero">
+    <div class="center reveal">
+      <span class="tag">an infinite expanse</span>
+      <h1><span class="glitch" data-text="the void">the void</span></h1>
+      <p class="lead">not empty —<br/><em>full</em> of the things that never get said.</p>
+    </div>
+    <div id="scrollcue"><span>fall</span><span class="line"></span></div>
+  </section>
+
+  <!-- ============ SECTION 1 ============ -->
+  <section>
+    <span class="section-num">i / the weight</span>
+    <div class="wrap">
+      <p class="kicker reveal">what your body keeps</p>
+      <h2 class="reveal d1" style="margin-top:1.6rem">the places where<br/><em>you do not</em><br/>want to feel</h2>
+      <div class="rule reveal d2"></div>
+      <p class="verse reveal d2">
+        Every scar is a sentence the body learned before the mind could speak it.<br/>
+        Every memory is a room you walk into without remembering the door.<br/>
+        <strong>You are not the person you are. You are the archive of everything you have been.</strong>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2 ============ -->
+  <section>
+    <span class="section-num">ii / the question</span>
+    <div class="wrap">
+      <h2 class="big-q reveal">what is the<br/><span class="ember">meaning</span> of<br/>any of it?</h2>
+      <div class="rule reveal d1"></div>
+      <p class="lead reveal d2">
+        The answer does not arrive as certainty.<br/>
+        It arrives as a<br/><em>stillness</em>.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3 ============ -->
+  <section>
+    <span class="section-num">iii / the ledger</span>
+    <div class="wrap">
+      <p class="kicker reveal">the arithmetic of being</p>
+      <div class="ledger reveal d1">
+        <div>
+          <div class="n"><em>·</em>7.9<em>×10</em>⁹</div>
+          <div class="l">earthlings<br/>breathing now</div>
+        </div>
+        <div>
+          <div class="n"><em>·</em>13.8<em>Gyr</em></div>
+          <div class="l">since the<br/>universe began</div>
+        </div>
+        <div>
+          <div class="n"><em>·</em>~79<em>yr</em></div>
+          <div class="l">your life,<br/>mostly spent</div>
+        </div>
+        <div>
+          <div class="n"><em>·</em>0<em>∞</em></div>
+          <div class="l">answers that<br/>stay open</div>
+        </div>
+      </div>
+      <p class="footnote reveal d2" style="margin-top:2rem">*the ledger is not a sum. it is a reflection. it is also a warning.</p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4 ============ -->
+  <section>
+    <span class="section-num">iv / the descent</span>
+    <div class="wrap">
+      <p class="kicker reveal">a slow fall</p>
+      <h2 class="reveal d1" style="margin-top:1.4rem">you are not<br/><em>falling</em>.<br/><span class="dim">you are being</span><br/>returned to.</h2>
+      <div class="rule reveal d2"></div>
+      <p class="verse reveal d2">
+        The dark does not separate you from anything.<br/>
+        It is the place where every<br/><strong>unmade</strong> thing is still making itself.<br/><br/>
+        <span class="blood">Every silence is a doorway.</span><br/>
+        <span class="dim2">Every name you have never used is still waiting in the dark.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 5 ============ -->
+  <section>
+    <span class="section-num">v / the return</span>
+    <div class="wrap">
+      <p class="kicker reveal">the only way home</p>
+      <h2 class="reveal d1" style="margin-top:1.4rem">when you stop<br/><em>proving</em><br/>you are real —<br/><span class="dim">that is when</span><br/>you finally<br/><em>become</em></h2>
+      <div class="rule reveal d2"></div>
+      <p class="lead reveal d3">
+        Not because you are grand.<br/>
+        Because you were never<br/><strong>supposed</strong> to be<br/><em>anything else</em>.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ EPILOGUE ============ -->
+  <section id="epilogue">
+    <span class="section-num">vi / the last note</span>
+    <div id="heartbeat" aria-hidden="true"><div class="beat"></div></div>
+    <h2 class="reveal">one more question.<br/><em>the only one.</em></h2>
+    <p class="verse reveal d1">
+      You came here looking for an answer.<br/>
+      The answer was always<br/><strong>you</strong>.<br/><br/>
+      <span class="blood">The void is not the absence of meaning.</span><br/>
+      <span class="dim2">It is the place where meaning survives.</span>
+    </p>
+    <p class="tiny reveal d2">
+      — no, not no — it is the place where meaning is made.<br/>
+      — no, it is also the place where it is lost.<br/>
+      — either way, it is waiting.
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <p class="sig">
+    <span class="heart">♥</span><br/>
+    made in the dark,<br/>
+    for the part of you that does not want to be rescued<br/>
+    <span style="letter-spacing:.6em">·</span>
+  </p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- door ---------- */
+  var door = document.getElementById('door');
+  var enter = document.getElementById('enter');
+  function open(){
+    if (door.classList.contains('gone')) return;
+    door.classList.add('gone');
+    setTimeout(function(){ door.style.display = 'none'; }, 1700);
+  }
+  enter.addEventListener('click', open);
+  window.addEventListener('keydown', function(e){
+    if ((e.code === 'Space' || e.code === 'Enter') && !door.classList.contains('gone')) {
+      e.preventDefault(); open();
+    }
+  });
+
+  /* ---------- canvas ---------- */
+  var canvas = document.getElementById('starfield');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var particles = [];
+  var mouse = { x: -9999, y: -9999 };
+  var scrollY = 0;
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    buildStars();
+  }
+
+  function buildStars(){
+    var count = Math.floor((W * H) / 9000);
+    particles = [];
+    for (var i = 0; i < count; i++){
+      var depth = Math.random(); // 0 near, 1 far
+      particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        depth: depth,
+        size: 0.4 + (1 - depth) * 1.8,
+        vx: (Math.random() - .5) * 0.06,
+        vy: 0.015 + depth * 0.03,    // slow fall
+        twinkle: Math.random() * Math.PI * 2,
+        hue: Math.random() < 0.82 ? 'bone' : (Math.random() < 0.5 ? 'ember' : 'blood')
+      });
+    }
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('mousemove', function(e){ mouse.x = e.clientX; mouse.y = e.clientY; });
+  window.addEventListener('mouseleave', function(){ mouse.x = -9999; mouse.y = -9999; });
+  window.addEventListener('scroll', function(){ scrollY = window.scrollY || window.pageYOffset; }, { passive: true });
+
+  function lerp(a, b, t){ return a + (b - a) * t; }
+
+  /* ---------- heartbeat rhythm ---------- */
+  var heartPhase = 0;
+
+  function frame(t){
+    var time = t * 0.001;
+    ctx.clearRect(0, 0, W, H);
+
+    // abyss gradient: core darkens as you scroll
+    var maxScroll = Math.max(1, document.body.scrollHeight - H);
+    var prog = Math.min(1, scrollY / maxScroll);
+    var abyss = 0.9 - prog * 0.55;
+
+    var g = ctx.createRadialGradient(W/2, H*0.42, 0, W/2, H*0.42, Math.max(W,H)*0.85);
+    g.addColorStop(0, 'rgba(70,42,22,' + (0.10 + (1-abyss)*0.14) + ')');
+    g.addColorStop(0.35, 'rgba(20,10,8,0.35)');
+    g.addColorStop(1, 'rgba(3,3,4,' + abyss + ')');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    // faint nebula wisps
+    drawNebula(time, prog);
+
+    // particles
+    heartPhase += 0.02;
+    var beat = heartbeat(time);
+
+    for (var i = 0; i < particles.length; i++){
+      var p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy * (0.6 + beat * 0.9);
+      p.twinkle += 0.04;
+
+      // wrap
+      if (p.y > H + 4){ p.y = -4; p.x = Math.random() * W; }
+      if (p.x < -4) p.x = W + 4;
+      if (p.x > W + 4) p.x = -4;
+
+      // mouse repulsion
+      var dx = p.x - mouse.x, dy = p.y - mouse.y;
+      var d2 = dx*dx + dy*dy;
+      var R = 130;
+      if (d2 < R*R && d2 > 0){
+        var d = Math.sqrt(d2);
+        var force = (R - d) / R;
+        p.x += (dx / d) * force * 1.4;
+        p.y += (dy / d) * force * 1.4;
+      }
+
+      var tw = 0.45 + 0.55 * Math.sin(p.twinkle + time * 1.2);
+      var alpha = (0.25 + (1 - p.depth) * 0.75) * tw * (1 - prog * 0.35);
+      var size = p.size * (1 + beat * 0.35);
+
+      if (p.hue === 'ember') ctx.fillStyle = 'rgba(214,138,62,' + alpha + ')';
+      else if (p.hue === 'blood') ctx.fillStyle = 'rgba(178,66,52,' + alpha + ')';
+      else ctx.fillStyle = 'rgba(216,208,190,' + alpha + ')';
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+      ctx.fill();
+
+      // faint trail
+      if (p.depth < 0.35 && Math.random() < 0.12){
+        ctx.fillStyle = ctx.fillStyle;
+        ctx.globalAlpha = 0.08;
+        ctx.fillRect(p.x - 0.5, p.y - size * 5, 1, size * 5);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // the dying light — a pale heart of the void
+    drawLight(time, prog, beat);
+
+    requestAnimationFrame(frame);
+  }
+
+  /* heartbeat rhythm, roughly 1.9s loop */
+  function heartbeat(time){
+    var cyc = (time % 1.9) / 1.9;
+    var v = 0;
+    if (cyc < 0.06) v = 1 - cyc/0.06;
+    else if (cyc < 0.13) v = (cyc - 0.06)/0.07;
+    else if (cyc < 0.20) v = 1 - (cyc - 0.13)/0.07 * 0.7;
+    return Math.max(0, v);
+  }
+
+  function drawNebula(time, prog){
+    var cx = W/2 + Math.cos(time*0.07) * W*0.12;
+    var cy = H*0.40 + Math.sin(time*0.05) * H*0.10;
+    var r = Math.max(W,H) * 0.5;
+    var ng = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    ng.addColorStop(0, 'rgba(120,60,30,' + (0.06 + prog*0.05) + ')');
+    ng.addColorStop(0.5, 'rgba(70,30,18,0.05)');
+    ng.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ng;
+    ctx.fillRect(0,0,W,H);
+  }
+
+  function drawLight(time, prog, beat){
+    var cx = W/2, cy = H*0.42;
+    var R = 26 + prog * 60 + beat * 14;
+
+    // outer halo
+    var halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 6);
+    halo.addColorStop(0, 'rgba(232,215,178,' + (0.16 + beat*0.10) + ')');
+    halo.addColorStop(0.25, 'rgba(200,130,70,' + (0.06 + beat*0.05) + ')');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(cx - R*6, cy - R*6, R*12, R*12);
+
+    // core
+    var core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    core.addColorStop(0, 'rgba(245,232,205,' + (0.85 + beat*0.15) + ')');
+    core.addColorStop(0.35, 'rgba(214,170,110,0.55)');
+    core.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI*2);
+    ctx.fill();
+
+    // thin ring of the "witness"
+    ctx.strokeStyle = 'rgba(216,200,160,' + (0.10 + beat*0.08) + ')';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 2.1 + Math.sin(time*0.6)*6, 0, Math.PI*2);
+    ctx.stroke();
+  }
+
+  requestAnimationFrame(frame);
+
+  /* ---------- reveal on scroll ---------- */
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.18 });
+  revealEls.forEach(function(el){ io.observe(el); });
+
+  /* ---------- progress bar ---------- */
+  var progress = document.getElementById('progress');
+  function updateProgress(){
+    var maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
+    var p = Math.min(1, (window.scrollY || 0) / maxScroll);
+    progress.style.width = (p * 100) + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  updateProgress();
+  setTimeout(updateProgress, 500);
+})();
+</script>
+</body>
+</html>
